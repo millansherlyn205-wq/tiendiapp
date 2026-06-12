@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TiendiApp</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    margin:0;
+    background:#f1f5f9;
+}
+
+header{
+    background:#0f172a;
+    color:white;
+    padding:15px;
+    text-align:center;
+}
+
+header p{
+    margin:5px 0 0;
+    font-size:14px;
+    color:#cbd5e1;
+}
+
+nav{
+    background:#1e293b;
+    padding:10px;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+}
+
+nav button{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.card{
+    background:white;
+    margin:15px;
+    padding:15px;
+    border-radius:10px;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+.section{
+    display:none;
+}
+
+.active{
+    display:block;
+}
+
+input,
+select,
+button{
+    padding:8px;
+    margin:4px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:8px;
+}
+
+th{
+    background:#2563eb;
+    color:white;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🛒 TiendiApp</h1>
+    <p>Sistema de Gestión de Tienda</p>
+</header>
+
+<div id="auth" class="card">
+
+    <h2>Registro de Usuario</h2>
+
+    <input id="regUser" placeholder="Usuario">
+    <input id="regPass" type="password" placeholder="Contraseña">
+
+    <select id="regRol">
+        <option>Administrador</option>
+        <option>Empleado</option>
+    </select>
+
+    <button onclick="registrar()">Registrar</button>
+
+    <h2>Iniciar Sesión</h2>
+
+    <input id="logUser" placeholder="Usuario">
+    <input id="logPass" type="password" placeholder="Contraseña">
+
+    <button onclick="login()">Entrar</button>
+
+</div>
+
+<div id="app" style="display:none">
+
+    <nav>
+        <button onclick="mostrar('dashboard')">Dashboard</button>
+        <button onclick="mostrar('productos')">Productos</button>
+        <button onclick="mostrar('proveedores')">Proveedores</button>
+        <button onclick="mostrar('ventas')">Ventas</button>
+        <button onclick="mostrar('canceladas')">Canceladas</button>
+        <button onclick="mostrar('reportes')">Reportes</button>
+        <button onclick="logout()">Salir</button>
+    </nav>
+
+    <div id="dashboard" class="section active card">
+        <h2>Dashboard</h2>
+
+        <p>Usuario: <span id="usuarioActual"></span></p>
+        <p>Rol: <span id="rolActual"></span></p>
+        <p>Productos: <span id="dProd"></span></p>
+        <p>Ventas: <span id="dVent"></span></p>
+        <p>Ingresos: $<span id="dIng"></span></p>
+
+        <h3>Stock Bajo</h3>
+        <ul id="stockBajo"></ul>
+    </div>
+
+    <div id="productos" class="section card">
+        <h2>Productos</h2>
+
+        <input id="nombreP" placeholder="Nombre">
+        <input id="precioP" type="number" placeholder="Precio">
+        <input id="cantP" type="number" placeholder="Cantidad">
+
+        <button onclick="agregarProducto()">Agregar</button>
+
+        <input id="buscar" placeholder="Buscar producto" onkeyup="render()">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Precio</th>
+                    <th>Cantidad</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="tablaProductos"></tbody>
+        </table>
+    </div>
+
+    <div id="proveedores" class="section card">
+        <h2>Proveedores</h2>
+
+        <input id="prov" placeholder="Proveedor">
+        <button onclick="agregarProveedor()">Agregar</button>
+
+        <ul id="listaProv"></ul>
+    </div>
+
+    <div id="ventas" class="section card">
+        <h2>Ventas</h2>
+
+        <select id="productoVenta"></select>
+        <input id="cantVenta" type="number" placeholder="Cantidad">
+
+        <button onclick="vender()">Registrar Venta</button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody id="tablaVentas"></tbody>
+        </table>
+    </div>
+
+    <div id="canceladas" class="section card">
+        <h2>Ventas Canceladas</h2>
+
+        <input id="motivo" placeholder="Motivo">
+        <button onclick="cancelar()">Registrar</button>
+
+        <ul id="listaCanceladas"></ul>
+    </div>
+
+    <div id="reportes" class="section card">
+        <h2>Reportes</h2>
+
+        <p>Ingresos Totales: $<span id="rIng"></span></p>
+        <p>Total Ventas: <span id="rVent"></span></p>
+        <p>Total Canceladas: <span id="rCan"></span></p>
+    </div>
+
+</div>
+
+<script>
+let usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+let productos = JSON.parse(localStorage.getItem('productos')) || [];
+let proveedores = JSON.parse(localStorage.getItem('proveedores')) || [];
+let ventas = JSON.parse(localStorage.getItem('ventas')) || [];
+let canceladas = JSON.parse(localStorage.getItem('canceladas')) || [];
+
+function guardar(){
+    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    localStorage.setItem('productos', JSON.stringify(productos));
+    localStorage.setItem('proveedores', JSON.stringify(proveedores));
+    localStorage.setItem('ventas', JSON.stringify(ventas));
+    localStorage.setItem('canceladas', JSON.stringify(canceladas));
+    render();
+}
+
+function registrar(){
+    usuarios.push({
+        u: regUser.value,
+        p: regPass.value,
+        r: regRol.value
+    });
+
+    guardar();
+    alert('Usuario registrado');
+}
+
+function login(){
+    let u = usuarios.find(
+        x => x.u === logUser.value && x.p === logPass.value
+    );
+
+    if(u){
+        auth.style.display = 'none';
+        app.style.display = 'block';
+
+        usuarioActual.innerText = u.u;
+        rolActual.innerText = u.r;
+
+        render();
+    }else{
+        alert('Datos incorrectos');
+    }
+}
+
+function logout(){
+    location.reload();
+}
+
+function mostrar(id){
+    document.querySelectorAll('.section')
+    .forEach(x => x.classList.remove('active'));
+
+    document.getElementById(id)
+    .classList.add('active');
+}
+
+function agregarProducto(){
+    productos.push({
+        n: nombreP.value,
+        p: +precioP.value,
+        c: +cantP.value
+    });
+
+    guardar();
+}
+
+function eliminarProducto(i){
+    productos.splice(i,1);
+    guardar();
+}
+
+function agregarProveedor(){
+    proveedores.push(prov.value);
+    guardar();
+}
+
+function vender(){
+    let i = productoVenta.value;
+    let c = +cantVenta.value;
+
+    if(productos[i] && productos[i].c >= c){
+
+        productos[i].c -= c;
+
+        ventas.push({
+            prod: productos[i].n,
+            c: c,
+            total: productos[i].p * c
+        });
+
+        guardar();
+    }else{
+        alert("Stock insuficiente");
+    }
+}
+
+function cancelar(){
+    canceladas.push(motivo.value);
+    guardar();
+}
+
+function render(){
+
+    let filtro = (buscar?.value || '').toLowerCase();
+
+    tablaProductos.innerHTML = productos
+    .filter(x => x.n.toLowerCase().includes(filtro))
+    .map((x,i)=>`
+        <tr>
+            <td>${x.n}</td>
+            <td>$${x.p}</td>
+            <td>${x.c}</td>
+            <td>
+                <button onclick="eliminarProducto(${i})">
+                    Eliminar
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    listaProv.innerHTML = proveedores
+    .map(x=>`<li>${x}</li>`)
+    .join('');
+
+    productoVenta.innerHTML = productos
+    .map((x,i)=>`
+        <option value="${i}">
+            ${x.n}
+        </option>
+    `).join('');
+
+    tablaVentas.innerHTML = ventas
+    .map(x=>`
+        <tr>
+            <td>${x.prod}</td>
+            <td>${x.c}</td>
+            <td>$${x.total}</td>
+        </tr>
+    `).join('');
+
+    listaCanceladas.innerHTML = canceladas
+    .map(x=>`<li>${x}</li>`)
+    .join('');
+
+    let ingresos = ventas.reduce(
+        (a,b)=>a+b.total,0
+    );
+
+    dProd.innerText = productos.length;
+    dVent.innerText = ventas.length;
+    dIng.innerText = ingresos;
+
+    rIng.innerText = ingresos;
+    rVent.innerText = ventas.length;
+    rCan.innerText = canceladas.length;
+
+    stockBajo.innerHTML = productos
+    .filter(x=>x.c<=5)
+    .map(x=>`<li>${x.n} (${x.c})</li>`)
+    .join('');
+}
+
+render();
+</script>
+
+</body>
+</html>
